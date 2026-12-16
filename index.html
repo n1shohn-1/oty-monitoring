@@ -202,7 +202,7 @@
                     AVARIYA HAQIDA BARCHA QISMLARGA XABAR YUBORISH VA ENG YAQININI JALB ETISH
                 </button>
                 <button onclick="toggleForceCalculator()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-md text-xs uppercase mb-2 shadow-md border border-emerald-400">
-    🧮 Kuch va Vositalar Kalkulyatori
+    🧮 Kuch va Vositalar (Avto-Hisob)
 </button>
                 <button onclick="toggleDistanceTable()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-md text-xs uppercase mb-2">
     📊 Masofalar Jadvali (KM)
@@ -234,68 +234,59 @@
                 <button onclick="document.getElementById('toast-container').classList.add('hidden')" class="bg-white text-fvv-red px-4 py-2 rounded text-sm hover:bg-red-50">Tushundim</button>
             </div>
         </div>
-        <!-- Kuch va Vositalar Kalkulyatori Pop-up -->
-        <div id="calc-modal" class="absolute top-12 right-12 z-[2100] hidden bg-navy-800 border-2 border-emerald-400 p-5 rounded-xl shadow-2xl max-w-lg w-full">
-            <div class="flex justify-between items-center mb-3 border-b border-navy-600 pb-2">
-                <h3 class="text-sm font-bold text-emerald-400 uppercase">🧮 Kuch va Vositalarni Hisoblash Kalkulyatori</h3>
-                <button onclick="toggleForceCalculator()" class="text-red-400 hover:text-red-300 font-bold text-lg">&times;</button>
-            </div>
-            <div class="space-y-3 text-xs">
+        <!-- AVTOMATIK KUCH VA VOSITALAR HISOB-KITOBI OYNASI (HUDUD VA HODISAGA QARAB) -->
+        <div id="calc-modal" class="absolute top-12 right-6 z-[2100] hidden bg-navy-800/95 backdrop-blur-md border-2 border-emerald-400 p-4 rounded-xl shadow-2xl max-w-md w-full">
+            <div class="flex justify-between items-center mb-2.5 border-b border-navy-600 pb-2">
                 <div>
-                    <label class="block text-slate-300 font-semibold mb-1">Poyezd / Yuk turi:</label>
-                    <select id="calc-train-type" class="w-full bg-navy-900 border border-navy-600 text-white rounded-md px-3 py-2 focus:outline-none focus:border-emerald-400">
-                        <option value="passenger">Yo'lovchi poyezdi</option>
-                        <option value="high_speed">Tezyurar poyezd (Afrosiyob)</option>
-                        <option value="freight">Oddiy yuk vagoni</option>
-                        <option value="oil_cistern">Neft / yonilg'i sisternasi</option>
-                        <option value="chemical">Kimyoviy / xavfli yuk</option>
-                    </select>
+                    <h3 class="text-sm font-bold text-emerald-400 uppercase flex items-center gap-1.5">
+                        <span>🧮 AVTOMATIK KUCH VA VOSITALAR HISOBI</span>
+                    </h3>
+                    <p id="auto-calc-subtitle" class="text-[10px] text-slate-300 mt-0.5">Hodisa joyi va tarkib bo'yicha real vaqtda hisoblandi</p>
                 </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-slate-300 font-semibold mb-1">Shikastlangan vagonlar soni:</label>
-                        <input type="number" id="calc-wagons" min="1" max="50" value="1" class="w-full bg-navy-900 border border-navy-600 text-white rounded-md px-3 py-2 focus:outline-none focus:border-emerald-400">
-                    </div>
-                    <div>
-                        <label class="block text-slate-300 font-semibold mb-1">Favqulodda vaziyat turi:</label>
-                        <select id="calc-incident-type" class="w-full bg-navy-900 border border-navy-600 text-white rounded-md px-3 py-2 focus:outline-none focus:border-emerald-400">
-                            <option value="fire">Yong'in</option>
-                            <option value="derailment">Relsdan chiqish</option>
-                            <option value="leakage">Yonilg'i / gaz sizib chiqishi</option>
-                            <option value="collision">To'qnashuv</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="flex flex-col gap-2 pt-1">
-                    <label class="flex items-center gap-2 text-slate-200 cursor-pointer">
-                        <input type="checkbox" id="calc-population" class="w-4 h-4 accent-emerald-500">
-                        <span>Aholi punktiga yaqin hududda (500 m dan kam)</span>
-                    </label>
-                    <label class="flex items-center gap-2 text-slate-200 cursor-pointer">
-                        <input type="checkbox" id="calc-tunnel" class="w-4 h-4 accent-emerald-500">
-                        <span>Tonnel, ko'prik yoki murakkab relyefda</span>
-                    </label>
-                </div>
-                <button onclick="runForceCalculation()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-md uppercase tracking-wide shadow-md transition-all">
-                    Kuch va Vositalarni Hisoblash
-                </button>
+                <button onclick="toggleForceCalculator()" class="text-red-400 hover:text-red-300 font-bold text-xl leading-none px-1">&times;</button>
             </div>
-            <div id="calc-result-box" class="hidden mt-4 bg-navy-900 border border-emerald-500/50 rounded-lg p-3.5 text-xs space-y-2">
+
+            <!-- Avtomatik aniqlangan hodisa va joy tafsilotlari -->
+            <div class="bg-navy-900/90 border border-navy-600 rounded-lg p-3 text-xs space-y-1.5 mb-3">
+                <div class="flex justify-between gap-2">
+                    <span class="text-slate-400">🚂 Obyekt / Tarkib:</span>
+                    <b id="auto-train-label" class="text-white text-right">-</b>
+                </div>
+                <div class="flex justify-between gap-2">
+                    <span class="text-slate-400">🔥 Hodisa turi:</span>
+                    <b id="auto-incident-label" class="text-fvv-red text-right">-</b>
+                </div>
+                <div class="flex justify-between gap-2">
+                    <span class="text-slate-400">📍 Hudud / Stansiya:</span>
+                    <b id="auto-location-label" class="text-fvv-yellow text-right">-</b>
+                </div>
+                <div class="flex justify-between gap-2">
+                    <span class="text-slate-400">⚠️ Relyef va xavf omili:</span>
+                    <b id="auto-terrain-label" class="text-slate-200 text-right">-</b>
+                </div>
+                <div class="flex justify-between gap-2 border-t border-navy-700 pt-1.5">
+                    <span class="text-slate-400">🚒 Eng yaqin qism:</span>
+                    <b id="auto-nearest-unit" class="text-emerald-400 text-right">-</b>
+                </div>
+            </div>
+
+            <!-- Avtomatik hisoblangan kuch va vositalar natijasi -->
+            <div id="calc-result-box" class="bg-navy-900 border border-emerald-500/60 rounded-lg p-3.5 text-xs space-y-2.5">
                 <div class="flex justify-between items-center border-b border-navy-700 pb-1.5">
                     <span class="text-slate-400 font-semibold">Chaqiruv darajasi:</span>
-                    <span id="res-call-rank" class="font-bold text-fvv-yellow">-</span>
+                    <span id="res-call-rank" class="font-bold text-fvv-yellow bg-fvv-yellow/10 px-2 py-0.5 rounded border border-fvv-yellow/30">-</span>
                 </div>
                 <div class="grid grid-cols-2 gap-2 text-slate-200">
-                    <div>🚒 Yong'in avtosisternasi (AC): <b id="res-fire-trucks" class="text-white">0</b> ta</div>
-                    <div>🚐 Qutqaruv bo'linmasi (AQ): <b id="res-rescue-units" class="text-white">0</b> ta</div>
-                    <div>🧯 Ko'pikli avtomobil: <b id="res-foam-trucks" class="text-white">0</b> ta</div>
-                    <div>☣️ Kimyoviy razvedka (RKhBZ): <b id="res-chemical-units" class="text-white">0</b> ta</div>
-                    <div>🚑 Tez tibbiy yordam: <b id="res-ambulances" class="text-white">0</b> ta</div>
-                    <div>👷 Shaxsiy tarkib: <b id="res-personnel" class="text-emerald-400">0</b> nafar</div>
+                    <div class="bg-navy-800/80 p-2 rounded border border-navy-700">🚒 Yong'in AC: <b id="res-fire-trucks" class="text-white text-sm">0</b> ta</div>
+                    <div class="bg-navy-800/80 p-2 rounded border border-navy-700">🚐 Qutqaruv AQ: <b id="res-rescue-units" class="text-white text-sm">0</b> ta</div>
+                    <div class="bg-navy-800/80 p-2 rounded border border-navy-700">🧯 Ko'pikli avto: <b id="res-foam-trucks" class="text-white text-sm">0</b> ta</div>
+                    <div class="bg-navy-800/80 p-2 rounded border border-navy-700">☣️ Kimyoviy RKhBZ: <b id="res-chemical-units" class="text-white text-sm">0</b> ta</div>
+                    <div class="bg-navy-800/80 p-2 rounded border border-navy-700">🚑 Tez yordam: <b id="res-ambulances" class="text-white text-sm">0</b> ta</div>
+                    <div class="bg-navy-800/80 p-2 rounded border border-navy-700">👷 Shaxsiy tarkib: <b id="res-personnel" class="text-emerald-400 text-sm">0</b> nafar</div>
                 </div>
-                <div class="border-t border-navy-700 pt-1.5 flex flex-col gap-1 text-slate-300">
-                    <div>🚂 O't o'chirish poyezdi: <b id="res-fire-train" class="text-white">-</b></div>
-                    <div>🏗️ Avariya-tiklash poyezdi: <b id="res-recovery-train" class="text-white">-</b></div>
+                <div class="border-t border-navy-700 pt-2 flex flex-col gap-1 text-slate-300">
+                    <div class="flex justify-between"><span>🚂 O't o'chirish poyezdi:</span> <b id="res-fire-train" class="text-white">-</b></div>
+                    <div class="flex justify-between"><span>🏗️ Avariya-tiklash poyezdi:</span> <b id="res-recovery-train" class="text-white">-</b></div>
                 </div>
             </div>
         </div>
@@ -339,7 +330,7 @@
         const map = L.map('map').setView([41.2995, 69.2401], 6);
         L.tileLayer('https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png', {
             maxZoom: 18,
-            attribution: '© O'zbekiston Temir Yo'llari AJ | FVV'
+            attribution: '© O\'zbekiston Temir Yo\'llari AJ | FVV'
         }).addTo(map);
         fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries/UZB.geo.json')
             .then(res => res.json())
@@ -434,7 +425,6 @@
         };
         legendControl.addTo(map);
         // 4. BARCHA VILOYAT QUTQARUV QISMLARI (CHAS)
-        // BARCHA VILOYAT VA TUMANLARNING YONG'IN-QUTQARUV QISMLARI (CHAS)
         let rescueUnits = [
             // --- TOSHKENT SHAHRI VA TOSHKENT VILOYATI ---
             { name: "Toshkent sh. Markaziy Qutqaruv Otryadi", lat: 41.2995, lng: 69.2401 },
@@ -655,9 +645,7 @@
             });
             L.marker([unit.lat, unit.lng], { icon: rescueIcon }).bindPopup(`<b>🚒 ${unit.name}</b><br>FVV Yong'in-Qutqaruv Qismi`).addTo(map);
         });
-// HIMOYA INSHOOTLARI (BOSHPANALAR / УБЕЖИЩЕ)
-        // HIMOYA INSHOOTLARI (BOSHPANALAR / УБЕЖИЩЕ) - Sariq rangda
-        // BOSHSPANALAR (УБЕЖИЩЕ) UCHUN QATLAM VA MASSIV
+        // HIMOYA INSHOOTLARI (BOSHPANALAR / УБЕЖИЩЕ)
         const sheltersLayer = L.layerGroup();
         let sheltersVisible = false;
         const shelters = [
@@ -687,7 +675,6 @@
             
             sheltersLayer.addLayer(marker);
         });
-        // Boshpanalarni ko'rsatish/yashirish funksiyasi
         function toggleShelters() {
             if (sheltersVisible) {
                 map.removeLayer(sheltersLayer);
@@ -700,7 +687,7 @@
             }
             document.getElementById('legend-shelter-item').classList.toggle('hidden', !sheltersVisible);
         }
-        // 1-QADAM: Poyezdlarning yo'nalish koordinatalarini belgilash (Aniq temir yo'l yo'laklari)
+        // 1-QADAM: Poyezdlarning yo'nalish koordinatalarini belgilash
         const railPaths = {
             toshkent_buxoro: [
                 [41.2995, 69.2401], // Toshkent
@@ -734,7 +721,7 @@
                 [42.4647, 59.6008]  // Nukus
             ]
         };
-        // 5. POYEZDLAR VA MONITORING LOGIKASI (10 Ta Poyezd - liniyaga bog'langan)
+        // 5. POYEZDLAR VA MONITORING LOGIKASI
         const markers = {};
         let trainDataGlobal = [
             { id: "AFR-01", name: "Afrosiyob Express", type: "passenger", route: "Toshkent - Samarqand - Buxoro", path: railPaths.toshkent_buxoro, pathIndex: 0, speed: 210, emergency: false, driver: "O. Zokirov", lat: 41.2995, lng: 69.2401, status: "Harakatlanmoqda 🟢" },
@@ -750,12 +737,12 @@
         ];
         let currentFilter = 'all';
         let routeLine = null;
-       // Haqiqiy favqulodda trevoga (sirena) ovozi
+        let lastTrackedEmergencyIds = new Set();
         const alarmSound = new Audio('https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg');
         alarmSound.loop = true;
-        // 2-QADAM: Poyezdlarni chiziq bo'ylab harakatlantiruvchi funksiya
+
         function moveTrainOnPath(train) {
-            if (train.emergency) return; // Avariya bo'lsa poyezd to'xtaydi
+            if (train.emergency) return;
             const currentPath = train.path;
             if (!currentPath || currentPath.length === 0) return;
             let targetIndex = train.pathIndex + 1;
@@ -764,7 +751,7 @@
                 train.pathIndex = 0;
             }
             const targetCoord = currentPath[targetIndex];
-            const step = 0.015; // Harakat tezligi qadami
+            const step = 0.015;
             if (Math.abs(train.lat - targetCoord[0]) > step) {
                 train.lat += train.lat < targetCoord[0] ? step : -step;
             } else {
@@ -779,14 +766,14 @@
                 train.pathIndex = targetIndex;
             }
         }
-        // Har 2 sekundda poyezdlarni chiziq bo'ylab siljitish
+
         setInterval(() => {
             trainDataGlobal.forEach(train => {
                 moveTrainOnPath(train);
             });
             renderTrains(trainDataGlobal);
         }, 2000);
-        // Faqat sirena signalini chalish (ovozli matn olib tashlandi)
+
         function playEmergencyAlarm() {
             alarmSound.play().catch(e => console.log("Ovozni chalishda xatolik:", e));
         }
@@ -800,21 +787,123 @@
         }
         function toggleForceCalculator() {
             const modal = document.getElementById('calc-modal');
+            if (modal.classList.contains('hidden')) {
+                const selectedId = document.getElementById('train-select').value;
+                const activeEmergencyTrain = trainDataGlobal.find(t => t.emergency);
+                const selectedTrain = trainDataGlobal.find(t => t.id === selectedId);
+                const target = activeEmergencyTrain || selectedTrain || trainDataGlobal[0];
+                if (target) {
+                    autoCalculateAndShow(target, target.emergency ? "emergency" : "preview");
+                    return;
+                }
+            }
             modal.classList.toggle('hidden');
         }
-        async function runForceCalculation() {
-            const trainType = document.getElementById('calc-train-type').value;
-            const wagonsCount = Math.max(1, parseInt(document.getElementById('calc-wagons').value) || 1);
-            const incidentType = document.getElementById('calc-incident-type').value;
-            const nearPopulation = document.getElementById('calc-population').checked;
-            const inTunnelOrBridge = document.getElementById('calc-tunnel').checked;
-            const payload = {
-                train_type: trainType,
-                wagons_count: wagonsCount,
-                incident_type: incidentType,
-                near_population: nearPopulation,
-                in_tunnel_or_bridge: inTunnelOrBridge
+
+        // HODISA JOYI, TARKIB TURI VA SHAROITGA QARAB AVTOMATIK KUCH VA VOSITALAR HISOBI
+        function detectIncidentContext(train, mode = "emergency") {
+            let nearestStation = mainStations[0];
+            let minStationDist = Infinity;
+            mainStations.forEach(st => {
+                const d = calculateDistance(train.lat, train.lng, st.lat, st.lng);
+                if (d < minStationDist) {
+                    minStationDist = d;
+                    nearestStation = st;
+                }
+            });
+
+            let nearestUnit = rescueUnits[0];
+            let minUnitDist = Infinity;
+            rescueUnits.forEach(u => {
+                const d = calculateDistance(train.lat, train.lng, u.lat, u.lng);
+                if (d < minUnitDist) {
+                    minUnitDist = d;
+                    nearestUnit = u;
+                }
+            });
+
+            const idUpper = (train.id || "").toUpperCase();
+            const nameLower = (train.name || "").toLowerCase();
+            const routeLower = (train.route || "").toLowerCase();
+
+            let trainType = "freight";
+            let trainTypeName = "Yuk poyezdi";
+            let wagonsCount = 4;
+
+            if (idUpper.startsWith("AFR") || nameLower.includes("afrosiyob")) {
+                trainType = "high_speed";
+                trainTypeName = "Tezyurar poyezd (Afrosiyob)";
+                wagonsCount = 6;
+            } else if (train.type === "passenger" || idUpper.startsWith("SHQ") || idUpper.startsWith("PAS")) {
+                trainType = "passenger";
+                trainTypeName = "Yo'lovchi poyezdi";
+                wagonsCount = 8;
+            } else if (idUpper.startsWith("NFT") || nameLower.includes("neft")) {
+                trainType = "oil_cistern";
+                trainTypeName = "Neft / yonilg'i sisternasi";
+                wagonsCount = 6;
+            } else if (nameLower.includes("kon-metall") || nameLower.includes("kimyo")) {
+                trainType = "chemical";
+                trainTypeName = "Sanoat / maxsus yuk tarkibi";
+                wagonsCount = 5;
+            }
+
+            // Hodisa turini tarkib va tezlikka qarab avtomatik aniqlash
+            let incidentType = "fire";
+            let incidentLabel = "Yong'in va tutash xavfi";
+            if (mode === "dispatch") {
+                incidentType = "derailment";
+                incidentLabel = "Relsdan chiqish / Yirik avariya";
+            } else if (trainType === "oil_cistern") {
+                incidentType = "fire";
+                incidentLabel = "Neft sisternasida yong'in va portlash xavfi";
+            } else if (trainType === "chemical") {
+                incidentType = "leakage";
+                incidentLabel = "Xavfli modda sizib chiqishi / yong'in";
+            } else if (trainType === "high_speed") {
+                incidentType = "derailment";
+                incidentLabel = "Yuqori tezlikdagi avariya to'xtashi";
+            }
+
+            // Joylashuv va relyef omillarini koordinataga qarab avtomatik tekshirish
+            const nearPopulation = minStationDist <= 12 || nearestStation.type === "major";
+            const isMountainOrPass = (
+                (train.lat >= 40.95 && train.lat <= 41.25 && train.lng >= 70.05 && train.lng <= 70.85) || // Qamchiq dovoni / Angren-Pop tonnellari
+                (train.lat >= 38.05 && train.lat <= 38.45 && train.lng >= 66.80 && train.lng <= 67.50) || // Boysun tog'li hududi
+                routeLower.includes("qamchiq") || routeLower.includes("angren") || routeLower.includes("termiz")
+            );
+
+            let terrainFactors = [];
+            if (nearPopulation) terrainFactors.push("Aholi punkti / yirik stansiya yaqinida");
+            if (isMountainOrPass) terrainFactors.push("Tonnel / tog'li murakkab relyef");
+            if (terrainFactors.length === 0) terrainFactors.push("Ochiq tekislik uchastkasi");
+
+            return {
+                trainType,
+                trainTypeName,
+                wagonsCount,
+                incidentType,
+                incidentLabel,
+                nearestStation,
+                minStationDist,
+                nearestUnit,
+                minUnitDist,
+                nearPopulation,
+                inTunnelOrBridge: isMountainOrPass,
+                terrainText: terrainFactors.join(" + ")
             };
+        }
+
+        async function autoCalculateAndShow(train, mode = "emergency") {
+            const ctx = detectIncidentContext(train, mode);
+            const payload = {
+                train_type: ctx.trainType,
+                wagons_count: ctx.wagonsCount,
+                incident_type: ctx.incidentType,
+                near_population: ctx.nearPopulation,
+                in_tunnel_or_bridge: ctx.inTunnelOrBridge
+            };
+
             let resData = null;
             try {
                 const response = await fetch('/calculate-forces', {
@@ -826,55 +915,61 @@
                     resData = await response.json();
                 }
             } catch (e) {
-                console.log("Backend kalkulyatoriga ulanilmadi, lokal hisob-kitob ishlatilmoqda.");
+                console.log("Lokal avtomatik hisob-kitob ishlatilmoqda.");
             }
+
             if (!resData) {
-                let fireTrucks = 2 + Math.max(0, (wagonsCount - 1) * 2);
-                let rescueUnits = 1 + Math.floor(Math.max(0, wagonsCount - 1) / 2);
+                let fireTrucks = 2 + Math.max(0, (ctx.wagonsCount - 1) * 1);
+                let rescueUnitsCount = 1 + Math.floor(Math.max(0, ctx.wagonsCount - 1) / 2);
                 let foamTrucks = 0;
                 let chemicalUnits = 0;
                 let ambulances = 1;
                 let recoveryTrain = false;
                 let fireTrain = false;
                 let callRank = "1-chaqiruv";
-                if (trainType === "passenger" || trainType === "high_speed") {
-                    ambulances += wagonsCount * 2;
-                    rescueUnits += 2;
-                } else if (trainType === "oil_cistern") {
-                    foamTrucks = Math.max(2, wagonsCount);
-                    fireTrucks += 2;
+
+                if (ctx.trainType === "passenger" || ctx.trainType === "high_speed") {
+                    ambulances += Math.ceil(ctx.wagonsCount * 1.5);
+                    rescueUnitsCount += 2;
+                } else if (ctx.trainType === "oil_cistern") {
+                    foamTrucks = Math.max(3, Math.ceil(ctx.wagonsCount * 0.8));
+                    fireTrucks += 3;
                     fireTrain = true;
-                } else if (trainType === "chemical") {
+                } else if (ctx.trainType === "chemical") {
                     chemicalUnits = 2;
                     ambulances += 2;
-                    fireTrucks += 1;
+                    fireTrucks += 2;
                 }
-                if (incidentType === "derailment" || incidentType === "collision") {
+
+                if (ctx.incidentType === "derailment" || ctx.incidentType === "collision") {
                     recoveryTrain = true;
-                    rescueUnits += 2;
+                    rescueUnitsCount += 2;
                 }
-                if (incidentType === "fire" && wagonsCount >= 2) {
+                if (ctx.incidentType === "fire" && ctx.wagonsCount >= 3) {
                     fireTrain = true;
                 }
-                if (nearPopulation) {
+                if (ctx.nearPopulation) {
                     fireTrucks += 2;
                     ambulances += 2;
                 }
-                if (inTunnelOrBridge) {
-                    rescueUnits += 2;
+                if (ctx.inTunnelOrBridge) {
+                    rescueUnitsCount += 3;
                     fireTrucks += 2;
+                    recoveryTrain = true;
                 }
-                const totalUnits = fireTrucks + rescueUnits + foamTrucks + chemicalUnits;
-                if (totalUnits >= 12 || ((trainType === "oil_cistern" || trainType === "chemical") && wagonsCount >= 2)) {
+
+                const totalUnits = fireTrucks + rescueUnitsCount + foamTrucks + chemicalUnits;
+                if (totalUnits >= 12 || ctx.trainType === "oil_cistern" || ctx.inTunnelOrBridge) {
                     callRank = "3-chaqiruv (Yuqori xavf / Kuchaytirilgan)";
-                } else if (totalUnits >= 6 || wagonsCount >= 2) {
+                } else if (totalUnits >= 6) {
                     callRank = "2-chaqiruv (Kuchaytirilgan tarkib)";
                 }
-                const personnelCount = (fireTrucks * 5) + (rescueUnits * 4) + (foamTrucks * 4) + (chemicalUnits * 4);
+
+                const personnelCount = (fireTrucks * 5) + (rescueUnitsCount * 4) + (foamTrucks * 4) + (chemicalUnits * 4);
                 resData = {
                     call_rank: callRank,
                     fire_trucks: fireTrucks,
-                    rescue_units: rescueUnits,
+                    rescue_units: rescueUnitsCount,
                     foam_trucks: foamTrucks,
                     chemical_units: chemicalUnits,
                     ambulances: ambulances,
@@ -883,6 +978,13 @@
                     personnel_count: personnelCount
                 };
             }
+
+            document.getElementById('auto-train-label').innerText = `${train.id} (${ctx.trainTypeName}, ${ctx.wagonsCount} vagon)`;
+            document.getElementById('auto-incident-label').innerText = ctx.incidentLabel;
+            document.getElementById('auto-location-label').innerText = `${ctx.nearestStation.name} (${ctx.minStationDist.toFixed(1)} km)`;
+            document.getElementById('auto-terrain-label').innerText = ctx.terrainText;
+            document.getElementById('auto-nearest-unit').innerText = `${ctx.nearestUnit.name} (${ctx.minUnitDist.toFixed(1)} km)`;
+
             document.getElementById('res-call-rank').innerText = resData.call_rank;
             document.getElementById('res-fire-trucks').innerText = resData.fire_trucks;
             document.getElementById('res-rescue-units').innerText = resData.rescue_units;
@@ -892,9 +994,11 @@
             document.getElementById('res-personnel').innerText = resData.personnel_count;
             document.getElementById('res-fire-train').innerText = resData.fire_train;
             document.getElementById('res-recovery-train').innerText = resData.recovery_train;
-            document.getElementById('calc-result-box').classList.remove('hidden');
-            addLog(`🧮 Kalkulyator hisobi: ${resData.call_rank} | AC: ${resData.fire_trucks}, AQ: ${resData.rescue_units}, Shaxsiy tarkib: ${resData.personnel_count} nafar.`);
+
+            document.getElementById('calc-modal').classList.remove('hidden');
+            addLog(`🧮 Avto-hisob (${train.id} — ${ctx.nearestStation.name}): ${resData.call_rank} | AC: ${resData.fire_trucks}, AQ: ${resData.rescue_units}, Tarkib: ${resData.personnel_count} nafar.`);
         }
+
         function addLog(message, isDanger = false) {
             const logBox = document.getElementById('incident-log');
             const time = new Date().toLocaleTimeString('uz-UZ', { hour12: false });
@@ -946,26 +1050,6 @@
             const a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon/2) * Math.sin(dLon/2);
             return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
         }
-        function autoCalculateForTrain(train, incidentType = "fire", wagonsCount = null) {
-            const typeSelect = document.getElementById('calc-train-type');
-            const wagonsInput = document.getElementById('calc-wagons');
-            const incidentSelect = document.getElementById('calc-incident-type');
-            const calcModal = document.getElementById('calc-modal');
-            let mappedType = "freight";
-            if (train.id.toUpperCase().startsWith("AFR")) {
-                mappedType = "high_speed";
-            } else if (train.type === "passenger") {
-                mappedType = "passenger";
-            } else if (train.id.toUpperCase().startsWith("NFT") || train.name.toLowerCase().includes("neft")) {
-                mappedType = "oil_cistern";
-            }
-            const defaultWagons = wagonsCount || (train.type === "passenger" ? 4 : 3);
-            if (typeSelect) typeSelect.value = mappedType;
-            if (wagonsInput) wagonsInput.value = defaultWagons;
-            if (incidentSelect) incidentSelect.value = incidentType;
-            if (calcModal) calcModal.classList.remove('hidden');
-            runForceCalculation();
-        }
         function triggerSelectedEmergency() {
             const trainId = document.getElementById('train-select').value;
             if (!trainId) return alert("Avval ro'yxatdan poyezdni tanlang!");
@@ -974,10 +1058,11 @@
                 train.emergency = true;
                 train.status = "AVARIYA";
                 train.speed = 0;
+                lastTrackedEmergencyIds.add(train.id);
                 addLog(`${train.id} (${train.name}) poyezdida xavf e'lon qilindi!`, true);
                 playEmergencyAlarm();
                 renderTrains(trainDataGlobal);
-                autoCalculateForTrain(train, "fire");
+                autoCalculateAndShow(train, "emergency");
             }
         }
         function resetSelectedEmergency() {
@@ -988,11 +1073,15 @@
                 train.emergency = false;
                 train.status = "Harakatda";
                 train.speed = 70;
+                lastTrackedEmergencyIds.delete(train.id);
                 addLog(`${train.id} poyezdi holati normallashdi.`);
                 stopAlarm();
                 if (routeLine) {
                     map.removeLayer(routeLine);
                     routeLine = null;
+                }
+                if (!trainDataGlobal.some(t => t.emergency)) {
+                    document.getElementById('calc-modal').classList.add('hidden');
                 }
                 renderTrains(trainDataGlobal);
             }
@@ -1004,6 +1093,7 @@
             targetTrain.emergency = true;
             targetTrain.status = "AVARIYA";
             targetTrain.speed = 0;
+            lastTrackedEmergencyIds.add(targetTrain.id);
             renderTrains(trainDataGlobal);
             addLog(`🚨 BARCHA FVV QUTQARUV QISMLARIGA AVARIYA SIGNALI YUBORILDI!`, true);
             playEmergencyAlarm();
@@ -1023,7 +1113,7 @@
             map.flyTo([targetTrain.lat, targetTrain.lng], 11, { animate: true, duration: 1.5 });
             addLog(`🚒 ENG YAQIN QUTQARUV QISMI: ${nearestUnit.name} (${minDistance.toFixed(1)} km). Safarbar etildi!`);
             showToast(`Avariya joyiga eng yaqin bo'lgan "${nearestUnit.name}" (${minDistance.toFixed(1)} km) jalb qilindi!`);
-            autoCalculateForTrain(targetTrain, "derailment", 5);
+            autoCalculateAndShow(targetTrain, "dispatch");
         }
         function renderTrains(trains) {
             document.getElementById('total-trains').innerText = trains.length;
@@ -1038,6 +1128,12 @@
                 if (isEmergency) {
                     emergencyNum++;
                     hasActiveEmergency = true;
+                    if (!lastTrackedEmergencyIds.has(train.id)) {
+                        lastTrackedEmergencyIds.add(train.id);
+                        autoCalculateAndShow(train, "emergency");
+                    }
+                } else {
+                    lastTrackedEmergencyIds.delete(train.id);
                 }
                 let shouldShow = true;
                 if (currentFilter === 'passenger' && train.type !== 'passenger') shouldShow = false;
@@ -1081,7 +1177,7 @@
                                 <b>Poyezd ID:</b> ${train.id}<br>
                                 <b>Yo'nalish:</b> ${train.route}<br>
                                 <b>Tezlik:</b> ${train.speed} km/h<br>
-                                <b>Holat:</b> <span style="font-weight: bold; color: ${isEmergency ? '#ef4444' : '#10b981'};">${isEmergency ? '🚨 AVARIYA / YONG'IN' : train.status}</span><br>
+                                <b>Holat:</b> <span style="font-weight: bold; color: ${isEmergency ? '#ef4444' : '#10b981'};">${isEmergency ? '🚨 AVARIYA / YONG\'IN' : train.status}</span><br>
                                 <b>Mashinist:</b> ${train.driver}
                             </div>
                         </div>
@@ -1112,11 +1208,9 @@
         connectWebSocket();
         function exportToCSV() {
             if(trainDataGlobal.length === 0) return alert("Ma'lumotlar mavjud emas!");
-            let csvContent = "data:text/csv;charset=utf-8,ID,Poyezd_Nomi,Turi,Yonalish,Tezlik(km/h),Holat,Mashinist,Kenglik,Uzunlik
-";
+            let csvContent = "data:text/csv;charset=utf-8,ID,Poyezd_Nomi,Turi,Yonalish,Tezlik(km/h),Holat,Mashinist,Kenglik,Uzunlik\n";
             trainDataGlobal.forEach(t => {
-                csvContent += `${t.id},${t.name},${t.type},${t.route},${t.speed},${t.emergency ? 'AVARIYA' : 'NORMAL'},${t.driver},${t.lat},${t.lng}
-`;
+                csvContent += `${t.id},${t.name},${t.type},${t.route},${t.speed},${t.emergency ? 'AVARIYA' : 'NORMAL'},${t.driver},${t.lat},${t.lng}\n`;
             });
             const link = document.createElement("a");
             link.setAttribute("href", encodeURI(csvContent));
@@ -1127,25 +1221,21 @@
             addLog("Hisobot yuklab olindi.");
         }
    // AUTENTIFIKATSIYA VA SHAXSNI TASDIQLASH LOGIKASI (Mayor M. Boyxo'rozov)
+        const boyxorozovProfile = {
+            name: "Mayor M. Boyxo'rozov",
+            rank: "Lavozim: O'TY va FVV Bosh Nazoratchi-Kordinatori",
+            photo: "https://api.dicebear.com/7.x/bottts/svg?seed=Boyxorozov",
+            pass: "1987"
+        };
         const validUsers = {
-            "m.boyxo'rozov": {
-                name: "Mayor M. Boyxo'rozov",
-                rank: "Lavozim: O'TY va FVV Bosh Nazoratchi-Kordinatori",
-                photo: "https://api.dicebear.com/7.x/bottts/svg?seed=Boyxorozov", // Mayor uchun maxsus harbiy/rasmiy avatar
-                pass: "1987" // Belgilangan parol
-            },
-            "boyxo'rozov": {
-                name: "Mayor M. Boyxo'rozov",
-                rank: "Lavozim: O'TY va FVV Bosh Nazoratchi-Kordinatori",
-                photo: "https://api.dicebear.com/7.x/bottts/svg?seed=Boyxorozov",
-                pass: "1987"
-            },
-            "mayor boyxo'rozov": {
-                name: "Mayor M. Boyxo'rozov",
-                rank: "Lavozim: O'TY va FVV Bosh Nazoratchi-Kordinatori",
-                photo: "https://api.dicebear.com/7.x/bottts/svg?seed=Boyxorozov",
-                pass: "1987"
-            }
+            "m.boyxo'rozov": boyxorozovProfile,
+            "m. boyxo'rozov": boyxorozovProfile,
+            "m.boyxoʻrozov": boyxorozovProfile,
+            "m. boyxoʻrozov": boyxorozovProfile,
+            "boyxo'rozov": boyxorozovProfile,
+            "boyxoʻrozov": boyxorozovProfile,
+            "mayor boyxo'rozov": boyxorozovProfile,
+            "mayor boyxoʻrozov": boyxorozovProfile
         };
         function validateUserIdentity() {
             const rawInput = document.getElementById('input-fullname').value.trim().toLowerCase();
@@ -1181,12 +1271,10 @@
                 errorBox.classList.remove('hidden');
                 return;
             }
-            // Mayor M. Boyxo'rozov profili bilan dasturga kirish
             document.getElementById('login-modal').classList.add('hidden');
             document.getElementById('header-avatar').src = user.photo;
             document.getElementById('header-user-name').innerText = user.name;
             
-            // Subtitle statusini o'zgartirish
             const subTitle = document.querySelector('#active-user-bar p:nth-child(2)');
             if(subTitle) subTitle.innerText = "Bosh Nazoratchi (Onlayn)";
             addLog(`Tizimga kirish tasdiqlandi: ${user.name}`);
