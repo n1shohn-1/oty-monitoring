@@ -339,7 +339,7 @@
         const map = L.map('map').setView([41.2995, 69.2401], 6);
         L.tileLayer('https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png', {
             maxZoom: 18,
-            attribution: '© O\'zbekiston Temir Yo\'llari AJ | FVV'
+            attribution: '© O'zbekiston Temir Yo'llari AJ | FVV'
         }).addTo(map);
         fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries/UZB.geo.json')
             .then(res => res.json())
@@ -808,7 +808,6 @@
             const incidentType = document.getElementById('calc-incident-type').value;
             const nearPopulation = document.getElementById('calc-population').checked;
             const inTunnelOrBridge = document.getElementById('calc-tunnel').checked;
-
             const payload = {
                 train_type: trainType,
                 wagons_count: wagonsCount,
@@ -816,7 +815,6 @@
                 near_population: nearPopulation,
                 in_tunnel_or_bridge: inTunnelOrBridge
             };
-
             let resData = null;
             try {
                 const response = await fetch('/calculate-forces', {
@@ -830,7 +828,6 @@
             } catch (e) {
                 console.log("Backend kalkulyatoriga ulanilmadi, lokal hisob-kitob ishlatilmoqda.");
             }
-
             if (!resData) {
                 let fireTrucks = 2 + Math.max(0, (wagonsCount - 1) * 2);
                 let rescueUnits = 1 + Math.floor(Math.max(0, wagonsCount - 1) / 2);
@@ -840,7 +837,6 @@
                 let recoveryTrain = false;
                 let fireTrain = false;
                 let callRank = "1-chaqiruv";
-
                 if (trainType === "passenger" || trainType === "high_speed") {
                     ambulances += wagonsCount * 2;
                     rescueUnits += 2;
@@ -853,7 +849,6 @@
                     ambulances += 2;
                     fireTrucks += 1;
                 }
-
                 if (incidentType === "derailment" || incidentType === "collision") {
                     recoveryTrain = true;
                     rescueUnits += 2;
@@ -869,14 +864,12 @@
                     rescueUnits += 2;
                     fireTrucks += 2;
                 }
-
                 const totalUnits = fireTrucks + rescueUnits + foamTrucks + chemicalUnits;
                 if (totalUnits >= 12 || ((trainType === "oil_cistern" || trainType === "chemical") && wagonsCount >= 2)) {
                     callRank = "3-chaqiruv (Yuqori xavf / Kuchaytirilgan)";
                 } else if (totalUnits >= 6 || wagonsCount >= 2) {
                     callRank = "2-chaqiruv (Kuchaytirilgan tarkib)";
                 }
-
                 const personnelCount = (fireTrucks * 5) + (rescueUnits * 4) + (foamTrucks * 4) + (chemicalUnits * 4);
                 resData = {
                     call_rank: callRank,
@@ -890,7 +883,6 @@
                     personnel_count: personnelCount
                 };
             }
-
             document.getElementById('res-call-rank').innerText = resData.call_rank;
             document.getElementById('res-fire-trucks').innerText = resData.fire_trucks;
             document.getElementById('res-rescue-units').innerText = resData.rescue_units;
@@ -900,7 +892,6 @@
             document.getElementById('res-personnel').innerText = resData.personnel_count;
             document.getElementById('res-fire-train').innerText = resData.fire_train;
             document.getElementById('res-recovery-train').innerText = resData.recovery_train;
-
             document.getElementById('calc-result-box').classList.remove('hidden');
             addLog(`🧮 Kalkulyator hisobi: ${resData.call_rank} | AC: ${resData.fire_trucks}, AQ: ${resData.rescue_units}, Shaxsiy tarkib: ${resData.personnel_count} nafar.`);
         }
@@ -955,6 +946,26 @@
             const a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon/2) * Math.sin(dLon/2);
             return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
         }
+        function autoCalculateForTrain(train, incidentType = "fire", wagonsCount = null) {
+            const typeSelect = document.getElementById('calc-train-type');
+            const wagonsInput = document.getElementById('calc-wagons');
+            const incidentSelect = document.getElementById('calc-incident-type');
+            const calcModal = document.getElementById('calc-modal');
+            let mappedType = "freight";
+            if (train.id.toUpperCase().startsWith("AFR")) {
+                mappedType = "high_speed";
+            } else if (train.type === "passenger") {
+                mappedType = "passenger";
+            } else if (train.id.toUpperCase().startsWith("NFT") || train.name.toLowerCase().includes("neft")) {
+                mappedType = "oil_cistern";
+            }
+            const defaultWagons = wagonsCount || (train.type === "passenger" ? 4 : 3);
+            if (typeSelect) typeSelect.value = mappedType;
+            if (wagonsInput) wagonsInput.value = defaultWagons;
+            if (incidentSelect) incidentSelect.value = incidentType;
+            if (calcModal) calcModal.classList.remove('hidden');
+            runForceCalculation();
+        }
         function triggerSelectedEmergency() {
             const trainId = document.getElementById('train-select').value;
             if (!trainId) return alert("Avval ro'yxatdan poyezdni tanlang!");
@@ -966,6 +977,7 @@
                 addLog(`${train.id} (${train.name}) poyezdida xavf e'lon qilindi!`, true);
                 playEmergencyAlarm();
                 renderTrains(trainDataGlobal);
+                autoCalculateForTrain(train, "fire");
             }
         }
         function resetSelectedEmergency() {
@@ -1011,6 +1023,7 @@
             map.flyTo([targetTrain.lat, targetTrain.lng], 11, { animate: true, duration: 1.5 });
             addLog(`🚒 ENG YAQIN QUTQARUV QISMI: ${nearestUnit.name} (${minDistance.toFixed(1)} km). Safarbar etildi!`);
             showToast(`Avariya joyiga eng yaqin bo'lgan "${nearestUnit.name}" (${minDistance.toFixed(1)} km) jalb qilindi!`);
+            autoCalculateForTrain(targetTrain, "derailment", 5);
         }
         function renderTrains(trains) {
             document.getElementById('total-trains').innerText = trains.length;
@@ -1068,7 +1081,7 @@
                                 <b>Poyezd ID:</b> ${train.id}<br>
                                 <b>Yo'nalish:</b> ${train.route}<br>
                                 <b>Tezlik:</b> ${train.speed} km/h<br>
-                                <b>Holat:</b> <span style="font-weight: bold; color: ${isEmergency ? '#ef4444' : '#10b981'};">${isEmergency ? '🚨 AVARIYA / YONG\'IN' : train.status}</span><br>
+                                <b>Holat:</b> <span style="font-weight: bold; color: ${isEmergency ? '#ef4444' : '#10b981'};">${isEmergency ? '🚨 AVARIYA / YONG'IN' : train.status}</span><br>
                                 <b>Mashinist:</b> ${train.driver}
                             </div>
                         </div>
@@ -1099,9 +1112,11 @@
         connectWebSocket();
         function exportToCSV() {
             if(trainDataGlobal.length === 0) return alert("Ma'lumotlar mavjud emas!");
-            let csvContent = "data:text/csv;charset=utf-8,ID,Poyezd_Nomi,Turi,Yonalish,Tezlik(km/h),Holat,Mashinist,Kenglik,Uzunlik\n";
+            let csvContent = "data:text/csv;charset=utf-8,ID,Poyezd_Nomi,Turi,Yonalish,Tezlik(km/h),Holat,Mashinist,Kenglik,Uzunlik
+";
             trainDataGlobal.forEach(t => {
-                csvContent += `${t.id},${t.name},${t.type},${t.route},${t.speed},${t.emergency ? 'AVARIYA' : 'NORMAL'},${t.driver},${t.lat},${t.lng}\n`;
+                csvContent += `${t.id},${t.name},${t.type},${t.route},${t.speed},${t.emergency ? 'AVARIYA' : 'NORMAL'},${t.driver},${t.lat},${t.lng}
+`;
             });
             const link = document.createElement("a");
             link.setAttribute("href", encodeURI(csvContent));
