@@ -687,7 +687,7 @@
             }
             document.getElementById('legend-shelter-item').classList.toggle('hidden', !sheltersVisible);
         }
-        // 1-QADAM: Poyezdlarning yo'nalish koordinatalarini belgilash
+        // 1-QADAM: Xaritada chizilgan liniyalar (networkLines) bilan 100% bir xil yo'nalishlar
         const railPaths = {
             toshkent_buxoro: [
                 [41.2995, 69.2401], // Toshkent
@@ -710,8 +710,7 @@
             samarqand_termiz: [
                 [39.6542, 66.9597], // Samarqand
                 [38.8605, 65.7890], // Qarshi
-                [38.6200, 66.2500], // G'uzor
-                [38.2667, 67.8999], // Denov
+                [38.0000, 66.3000], // Boysun / Sherobod burilishi (chizilgan ko'k liniya tuguni!)
                 [37.2242, 67.2783]  // Termiz
             ],
             buxoro_nukus: [
@@ -719,21 +718,43 @@
                 [41.2000, 62.1000], // Miskin
                 [41.5600, 60.6300], // Urganch
                 [42.4647, 59.6008]  // Nukus
+            ],
+            navoiy_uchquduq: [
+                [40.0844, 65.3792], // Navoiy
+                [41.5722, 64.2011], // Zarafshon
+                [42.1556, 63.5544]  // Uchquduq
             ]
         };
-        // 5. POYEZDLAR VA MONITORING LOGIKASI
+
+        // Har bir poyezd uchun aynan chizilgan liniya ustida siljish (linear interpolation + ping-pong)
+        function attachStrictPath(train, pathKey, startSegment, startProgress, direction = 1) {
+            const path = railPaths[pathKey];
+            const idx = Math.max(0, Math.min(path.length - 2, startSegment));
+            const p1 = path[idx];
+            const p2 = path[idx + 1];
+            train.pathKey = pathKey;
+            train.path = path;
+            train.segmentIndex = idx;
+            train.segmentProgress = startProgress;
+            train.direction = direction;
+            train.lat = p1[0] + (p2[0] - p1[0]) * startProgress;
+            train.lng = p1[1] + (p2[1] - p1[1]) * startProgress;
+            return train;
+        }
+
+        // 5. POYEZDLAR VA MONITORING LOGIKASI (Barchasi qat'iy ravishda chizilgan rels liniyalari ustida yuradi)
         const markers = {};
         let trainDataGlobal = [
-            { id: "AFR-01", name: "Afrosiyob Express", type: "passenger", route: "Toshkent - Samarqand - Buxoro", path: railPaths.toshkent_buxoro, pathIndex: 0, speed: 210, emergency: false, driver: "O. Zokirov", lat: 41.2995, lng: 69.2401, status: "Harakatlanmoqda 🟢" },
-            { id: "AFR-02", name: "Afrosiyob Tezkor", type: "passenger", route: "Buxoro - Samarqand - Toshkent", path: railPaths.toshkent_buxoro, pathIndex: 4, speed: 195, emergency: false, driver: "A. Karimov", lat: 39.6542, lng: 66.9597, status: "Harakatlanmoqda 🟢" },
-            { id: "SHQ-101", name: "Sharq Poezdi", type: "passenger", route: "Toshkent - Qarshi", path: railPaths.toshkent_andijon, pathIndex: 1, speed: 85, emergency: false, driver: "M. Rahimov", lat: 41.0167, lng: 70.1433, status: "Harakatlanmoqda 🟢" },
-            { id: "SHQ-102", name: "Sharq Express", type: "passenger", route: "Qarshi - Toshkent", path: railPaths.toshkent_andijon, pathIndex: 5, speed: 0, emergency: false, driver: "S. Narzullayev", lat: 40.4686, lng: 71.7843, status: "Bekatda to'xtagan 🟡" },
-            { id: "NFT-909", name: "Sanoat Neft Tarkibi", type: "freight", route: "Buxoro - Farg'ona", path: railPaths.toshkent_buxoro, pathIndex: 5, speed: 62, emergency: false, driver: "E. Axmedov", lat: 40.0844, lng: 65.3792, status: "Harakatlanmoqda 🟢" },
-            { id: "YUK-301", name: "O'zbekiston Kon-Metall", type: "freight", route: "Olmaliq - Navoiy", path: railPaths.toshkent_andijon, pathIndex: 3, speed: 55, emergency: false, driver: "B. Qodirov", lat: 40.8736, lng: 71.1075, status: "Harakatlanmoqda 🟢" },
-            { id: "YUK-302", name: "Qishloq Xo'jaligi Yuk", type: "freight", route: "Andijon - Toshkent", path: railPaths.samarqand_termiz, pathIndex: 1, speed: 48, emergency: false, driver: "D. Umarov", lat: 38.8605, lng: 65.7890, status: "Harakatlanmoqda 🟢" },
-            { id: "PAS-501", name: "Toshkent - Marg'ilon", type: "passenger", route: "Toshkent - Farg'ona", path: railPaths.toshkent_andijon, pathIndex: 2, speed: 72, emergency: false, driver: "X. G'ofurov", lat: 41.1500, lng: 70.5000, status: "Harakatlanmoqda 🟢" },
-            { id: "PAS-502", name: "Termiz Yo'lovchi", type: "passenger", route: "Toshkent - Termiz", path: railPaths.samarqand_termiz, pathIndex: 3, speed: 68, emergency: false, driver: "N. Tojiyev", lat: 38.2667, lng: 67.8999, status: "Harakatlanmoqda 🟢" },
-            { id: "YUK-303", name: "Tranzit Konteyner", type: "freight", route: "Nukus - Buxoro", path: railPaths.buxoro_nukus, pathIndex: 1, speed: 60, emergency: false, driver: "J. Rasulov", lat: 41.2000, lng: 62.1000, status: "Harakatlanmoqda 🟢" }
+            attachStrictPath({ id: "AFR-01", name: "Afrosiyob Express", type: "passenger", route: "Toshkent - Samarqand - Buxoro", speed: 210, emergency: false, driver: "O. Zokirov", status: "Harakatlanmoqda 🟢" }, "toshkent_buxoro", 0, 0.15, 1),
+            attachStrictPath({ id: "AFR-02", name: "Afrosiyob Tezkor", type: "passenger", route: "Buxoro - Samarqand - Toshkent", speed: 195, emergency: false, driver: "A. Karimov", status: "Harakatlanmoqda 🟢" }, "toshkent_buxoro", 4, 0.65, -1),
+            attachStrictPath({ id: "SHQ-101", name: "Sharq Poezdi", type: "passenger", route: "Toshkent - Qarshi - Termiz", speed: 85, emergency: false, driver: "M. Rahimov", status: "Harakatlanmoqda 🟢" }, "samarqand_termiz", 0, 0.35, 1),
+            attachStrictPath({ id: "SHQ-102", name: "Sharq Express", type: "passenger", route: "Andijon - Marg'ilon - Toshkent", speed: 78, emergency: false, driver: "S. Narzullayev", status: "Harakatlanmoqda 🟢" }, "toshkent_andijon", 4, 0.50, -1),
+            attachStrictPath({ id: "NFT-909", name: "Sanoat Neft Tarkibi", type: "freight", route: "Buxoro - Navoiy - Samarqand", speed: 62, emergency: false, driver: "E. Axmedov", status: "Harakatlanmoqda 🟢" }, "toshkent_buxoro", 5, 0.40, -1),
+            attachStrictPath({ id: "YUK-301", name: "O'zbekiston Kon-Metall", type: "freight", route: "Navoiy - Zarafshon - Uchquduq", speed: 55, emergency: false, driver: "B. Qodirov", status: "Harakatlanmoqda 🟢" }, "navoiy_uchquduq", 0, 0.45, 1),
+            attachStrictPath({ id: "YUK-302", name: "Qishloq Xo'jaligi Yuk", type: "freight", route: "Qarshi - Samarqand", speed: 48, emergency: false, driver: "D. Umarov", status: "Harakatlanmoqda 🟢" }, "samarqand_termiz", 1, 0.30, -1),
+            attachStrictPath({ id: "PAS-501", name: "Toshkent - Marg'ilon", type: "passenger", route: "Toshkent - Qamchiq - Andijon", speed: 72, emergency: false, driver: "X. G'ofurov", status: "Harakatlanmoqda 🟢" }, "toshkent_andijon", 1, 0.50, 1),
+            attachStrictPath({ id: "PAS-502", name: "Termiz Yo'lovchi", type: "passenger", route: "Samarqand - Qarshi - Termiz", speed: 68, emergency: false, driver: "N. Tojiyev", status: "Harakatlanmoqda 🟢" }, "samarqand_termiz", 2, 0.25, 1),
+            attachStrictPath({ id: "YUK-303", name: "Tranzit Konteyner", type: "freight", route: "Buxoro - Urganch - Nukus", speed: 60, emergency: false, driver: "J. Rasulov", status: "Harakatlanmoqda 🟢" }, "buxoro_nukus", 1, 0.20, 1)
         ];
         let currentFilter = 'all';
         let routeLine = null;
@@ -741,30 +762,64 @@
         const alarmSound = new Audio('https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg');
         alarmSound.loop = true;
 
+        // Poyezdni faqat chizilgan liniya kesmasi (p1 -> p2) bo'ylab aniq siljitish
         function moveTrainOnPath(train) {
-            if (train.emergency) return;
-            const currentPath = train.path;
-            if (!currentPath || currentPath.length === 0) return;
-            let targetIndex = train.pathIndex + 1;
-            if (targetIndex >= currentPath.length) {
-                targetIndex = 0;
-                train.pathIndex = 0;
+            if (train.emergency || train.speed <= 0) return;
+
+            const path = (train.pathKey && railPaths[train.pathKey]) ? railPaths[train.pathKey] : train.path;
+            if (!path || path.length < 2) return;
+
+            if (typeof train.segmentIndex !== 'number') {
+                train.segmentIndex = Math.max(0, Math.min(path.length - 2, train.pathIndex || 0));
             }
-            const targetCoord = currentPath[targetIndex];
-            const step = 0.015;
-            if (Math.abs(train.lat - targetCoord[0]) > step) {
-                train.lat += train.lat < targetCoord[0] ? step : -step;
-            } else {
-                train.lat = targetCoord[0];
+            if (typeof train.segmentProgress !== 'number') {
+                train.segmentProgress = 0;
             }
-            if (Math.abs(train.lng - targetCoord[1]) > step) {
-                train.lng += train.lng < targetCoord[1] ? step : -step;
-            } else {
-                train.lng = targetCoord[1];
+            if (train.direction !== 1 && train.direction !== -1) {
+                train.direction = 1;
             }
-            if (train.lat === targetCoord[0] && train.lng === targetCoord[1]) {
-                train.pathIndex = targetIndex;
+
+            const p1 = path[train.segmentIndex];
+            const p2 = path[train.segmentIndex + 1];
+            const segDistKm = Math.max(5, calculateDistance(p1[0], p1[1], p2[0], p2[1]));
+
+            // Tezlikka mos silliq siljish qadami (hech qachon chiziqdan chetga chiqmaydi)
+            const kmPerTick = Math.max(1.2, (train.speed || 60) * 0.025);
+            const deltaProgress = kmPerTick / segDistKm;
+
+            train.segmentProgress += deltaProgress * train.direction;
+
+            while (train.segmentProgress >= 1 || train.segmentProgress <= 0) {
+                if (train.segmentProgress >= 1) {
+                    if (train.segmentIndex < path.length - 2) {
+                        train.segmentProgress -= 1;
+                        train.segmentIndex += 1;
+                    } else {
+                        // Oxirgi stansiyaga yetganda teskari yo'nalishda chiziq bo'ylab qaytadi
+                        train.segmentProgress = 1 - (train.segmentProgress - 1);
+                        train.direction = -1;
+                        break;
+                    }
+                } else if (train.segmentProgress <= 0) {
+                    if (train.segmentIndex > 0) {
+                        train.segmentProgress += 1;
+                        train.segmentIndex -= 1;
+                    } else {
+                        // Boshlang'ich stansiyaga yetganda oldinga qarab chiziq bo'ylab yuradi
+                        train.segmentProgress = Math.abs(train.segmentProgress);
+                        train.direction = 1;
+                        break;
+                    }
+                }
             }
+
+            train.segmentProgress = Math.max(0, Math.min(1, train.segmentProgress));
+            const curP1 = path[train.segmentIndex];
+            const curP2 = path[train.segmentIndex + 1];
+
+            // Chizilgan kesma ustidagi aniq nuqta (chiziqli interpolyatsiya)
+            train.lat = curP1[0] + (curP2[0] - curP1[0]) * train.segmentProgress;
+            train.lng = curP1[1] + (curP2[1] - curP1[1]) * train.segmentProgress;
         }
 
         setInterval(() => {
@@ -1198,8 +1253,15 @@
                 ws.onmessage = (event) => {
                     const data = JSON.parse(event.data);
                     if (Array.isArray(data) && data.length > 0) {
-                        trainDataGlobal = data;
-                        renderTrains(data);
+                        data.forEach(srvTrain => {
+                            const localTrain = trainDataGlobal.find(t => t.id === srvTrain.id);
+                            if (localTrain) {
+                                localTrain.emergency = srvTrain.emergency;
+                                localTrain.status = srvTrain.status;
+                                localTrain.speed = srvTrain.speed;
+                            }
+                        });
+                        renderTrains(trainDataGlobal);
                     }
                 };
                 ws.onclose = () => { setTimeout(connectWebSocket, 5000); };
